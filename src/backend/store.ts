@@ -1,3 +1,4 @@
+import { PERSONAL } from '../../shared/constants.ts';
 import type { AppData, Patch, Project, Settings, SyncStatus, Thought } from '../../shared/types.ts';
 import { AppError, notFound } from './errors.ts';
 import { DEFAULT_SETTINGS } from './schema.ts';
@@ -42,8 +43,12 @@ export class Store {
   private readonly remote: Remote;
   private readonly listener: Listener;
   private readonly now: () => Date;
+  private readonly space: string;
+  private readonly by: string | null;
 
-  constructor(remote: Remote, listener: Listener, now = () => new Date()) {
+  constructor(remote: Remote, listener: Listener, { now = () => new Date(), space = PERSONAL, by = null as string | null } = {}) {
+    this.space = space;
+    this.by = by;
     this.remote = remote;
     this.listener = listener;
     this.now = now;
@@ -65,9 +70,9 @@ export class Store {
 
   /** Prepares one batch of edits. mutate() saves it. */
   update<T>(edit: (tx: Tx) => T): { result: T; patch: Patch } {
-    const tx = new Tx({ thought: (id) => this.thoughts.get(id), project: (id) => this.projects.get(id) }, this.now().toISOString());
+    const tx = new Tx({ thought: (id) => this.thoughts.get(id), project: (id) => this.projects.get(id) }, this.now().toISOString(), this.by);
     const result = edit(tx);
-    const patch: Patch = { rev: this.seq, thoughts: [], projects: [], removedThoughts: [], removedProjects: [], settings: tx.settings };
+    const patch: Patch = { space: this.space, rev: this.seq, thoughts: [], projects: [], removedThoughts: [], removedProjects: [], settings: tx.settings };
     for (const [id, draft] of tx.thoughts) {
       if (draft) patch.thoughts.push(draft);
       else if (this.thoughts.has(id)) patch.removedThoughts.push(id);
@@ -129,7 +134,7 @@ export class Store {
     this.rev = rev;
     if (savedAt && savedAt > (this.lastSavedAt ?? '')) this.lastSavedAt = savedAt;
     if (items.length === 0) return;
-    const patch: Patch = { rev: this.seq, thoughts: [], projects: [], removedThoughts: [], removedProjects: [], settings: null };
+    const patch: Patch = { space: this.space, rev: this.seq, thoughts: [], projects: [], removedThoughts: [], removedProjects: [], settings: null };
     for (const { kind, id, data } of items) {
       if (kind === 'settings') patch.settings = { ...DEFAULT_SETTINGS, ...(data as Settings | null) };
       else if (kind === 'thought') data ? patch.thoughts.push(data as Thought) : patch.removedThoughts.push(id);

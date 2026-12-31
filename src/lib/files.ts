@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { files } from '../backend/index.ts';
+import { fileLink } from '../backend/index.ts';
 import type { Attachment } from '../../shared/types.ts';
 
 /** Links to a private file. They expire, so they are asked for when needed. Empty until then, null if that failed. */
@@ -8,7 +8,7 @@ export function useFileLink(projectId: string, { id, name }: Attachment): { view
   useEffect(() => {
     let current = true;
     setUrl('');
-    files.link(projectId, id).then(
+    fileLink(projectId, id).then(
       (link) => current && setUrl(link),
       () => current && setUrl(null),
     );

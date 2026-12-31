@@ -14,29 +14,37 @@ export function explain(error: { message: string; code?: string }, status: numbe
   return new AppError(status, 'refused', `Supabase refused that: ${error.message}`);
 }
 
-export function supabaseRemote(client: SupabaseClient): Remote {
+const noAccess = () => new AppError(403, 'no_access', 'You are no longer in that shared space.');
+
+/** Personal notes, or those of a shared space. The database decides who gets to see either. */
+export function supabaseRemote(client: SupabaseClient, space?: string): Remote {
+  const [heads, rows] = space ? ['space_heads', 'space_items'] : ['brain_heads', 'brain_items'];
+  const refused = (error: { message: string; code?: string }, status: number | undefined) =>
+    space && error.code === '42501' && status !== 401 ? noAccess() : explain(error, status);
   const head = async (): Promise<number> => {
-    const { data, error, status } = await client.from('brain_heads').select('rev').maybeSingle();
-    if (error) throw explain(error, status);
+    const all = client.from(heads!).select('rev');
+    const { data, error, status } = await (space ? all.eq('space_id', space) : all).maybeSingle();
+    if (error) throw refused(error, status);
     return (data as { rev: number } | null)?.rev ?? 0;
   };
   return {
     async pull(known) {
       let rev = await head();
+      // It was there before, so someone took this account off the list.
+      if (space && rev === 0 && known > 0) throw noAccess();
       for (;;) {
         const items: Item[] = [];
         let savedAt: string | null = null;
         // An answer holds a limited number of rows, so a long list comes in pages.
         for (let from = 0; rev > known; from += PAGE) {
-          const { data, error, status } = await client
-            .from('brain_items')
-            .select('kind, id, data, updated_at')
+          const all = client.from(rows!).select('kind, id, data, updated_at');
+          const { data, error, status } = await (space ? all.eq('space_id', space) : all)
             .gt('rev', known)
             .order('rev')
             .order('kind')
             .order('id')
             .range(from, from + PAGE - 1);
-          if (error) throw explain(error, status);
+          if (error) throw refused(error, status);
           for (const { kind, id, data: value, updated_at } of data) {
             items.push({ kind, id, data: value });
             const at = new Date(updated_at as string).toISOString();
@@ -51,8 +59,10 @@ export function supabaseRemote(client: SupabaseClient): Remote {
       }
     },
     async save(rev, items) {
-      const { data, error, status } = await client.rpc('save_items', { base_rev: rev, changes: items });
-      if (error) throw explain(error, status);
+      const { data, error, status } = await (space
+        ? client.rpc('save_space_items', { space, base_rev: rev, changes: items })
+        : client.rpc('save_items', { base_rev: rev, changes: items }));
+      if (error) throw refused(error, status);
       return data as number | null;
     },
   };

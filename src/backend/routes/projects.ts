@@ -266,7 +266,7 @@ export function projectRoutes(ctx: AppContext): Routes {
     const { text } = parse(logText, req.body);
     const entryId = newId.log();
     const patch = edit(req, (project, tx) => {
-      project.log.push({ id: entryId, at: tx.now, text, editedAt: null });
+      project.log.push({ id: entryId, at: tx.now, text, editedAt: null, ...(tx.by && { by: tx.by }) });
     });
     res.status(201).json({ patch, id: entryId });
   });

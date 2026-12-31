@@ -19,6 +19,8 @@ export interface Thought {
   promotedTo: { projectId: string; taskId: string | null; at: string } | null;
   createdAt: string;
   updatedAt: string;
+  /** In a shared space: the name of who added it. */
+  by?: string;
   /** Marks removable sample data. */
   sample?: boolean;
 }
@@ -63,6 +65,8 @@ export interface LogEntry {
   at: string;
   text: string;
   editedAt: string | null;
+  /** In a shared space: the name of who wrote it. */
+  by?: string;
   sample?: boolean;
 }
 
@@ -111,6 +115,8 @@ export interface AppData {
 
 /** What changed in one batch of edits. */
 export interface Patch {
+  /** Where it happened. */
+  space: string;
   rev: number;
   thoughts: Thought[];
   projects: Project[];
@@ -124,8 +130,29 @@ export interface SyncStatus {
   lastSavedAt: string | null;
 }
 
+/** Notes shared by several people. */
+export interface Space {
+  id: string;
+  name: string;
+  role: 'owner' | 'member';
+  /** What the others see this account called. */
+  me: string;
+}
+export interface Person {
+  name: string;
+  role: Space['role'];
+  /** Only the owner sees these. */
+  email: string | null;
+  /** False while approved but without an account. */
+  joined: boolean;
+}
+
 /** Everything a freshly opened window needs. */
 export interface Bootstrap {
+  user: string;
+  /** The open one: PERSONAL or the id of a shared space. */
+  space: string;
+  spaces: Space[];
   instance: string;
   rev: number;
   data: AppData;

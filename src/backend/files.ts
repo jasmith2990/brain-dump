@@ -8,13 +8,17 @@ import { explain, unreachable } from './remote.ts';
 const BUCKET = 'files';
 const LINK_SECONDS = 3600;
 
-/** Attached files: private objects at <owner>/<project>/<attachment>, opened with links that expire. */
+/** Attached files: private objects at <owner or space>/<project>/<attachment>, opened with links that expire. */
 export class Files {
   private readonly links = new Map<string, { url: Promise<string>; until: number }>();
   private readonly client: SupabaseClient;
 
-  constructor(client: SupabaseClient) {
+  /** A shared space. Without one, the files belong to the account. */
+  private readonly space: string | undefined;
+
+  constructor(client: SupabaseClient, space?: string) {
     this.client = client;
+    this.space = space;
   }
 
   private async session() {
@@ -23,8 +27,12 @@ export class Files {
     return data.session;
   }
 
+  private async folder(projectId: string): Promise<string> {
+    return `${this.space ?? (await this.session()).user.id}/${projectId}`;
+  }
+
   private async path(projectId: string, id: string): Promise<string> {
-    return `${(await this.session()).user.id}/${projectId}/${id}`;
+    return `${await this.folder(projectId)}/${id}`;
   }
 
   /** The library cannot report progress, so this uses the older request API. */
@@ -77,7 +85,7 @@ export class Files {
   /** The files a project really has. A download can still succeed from a cache after a file was deleted. */
   async list(projectId: string): Promise<Set<string>> {
     const found = new Set<string>();
-    const folder = `${(await this.session()).user.id}/${projectId}`;
+    const folder = await this.folder(projectId);
     for (let offset = 0; ; offset += 100) {
       const { data, error } = await this.client.storage.from(BUCKET).list(folder, { limit: 100, offset });
       if (error) throw explain(error, (error as { status?: number }).status);

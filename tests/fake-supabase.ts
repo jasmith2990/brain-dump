@@ -21,6 +21,10 @@ export interface Fake {
   url: string;
   db: PGlite;
   userId: string;
+  /** What "Add user" in the dashboard does. */
+  addUser(email: string, password: string): Promise<string>;
+  /** Gives the owner a shared space. */
+  startSpace(name?: string): Promise<string>;
   /** Requests fail as if the connection were gone. */
   down: boolean;
   /** The next save goes through but its answer is lost. */
@@ -37,20 +41,31 @@ export const EMAIL = 'owner@example.com';
 export async function startFake(port = 0, password = 'correct horse battery'): Promise<Fake> {
   const db = await PGlite.create();
   await db.exec(GROUND);
-  await db.exec(fs.readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
-  const { rows } = await db.query<{ id: string }>('insert into auth.users (email) values ($1) returning id', [EMAIL]);
-  const userId = rows[0]!.id;
+  const run = (name: string) => db.exec(fs.readFileSync(new URL(`../supabase/${name}`, import.meta.url), 'utf8'));
+  await run('schema.sql');
+  const accounts = new Map<string, { id: string; password: string }>();
+  const addUser = async (email: string, secret: string) => {
+    const { rows } = await db.query<{ id: string }>('insert into auth.users (email) values ($1) returning id', [email]);
+    accounts.set(email, { id: rows[0]!.id, password: secret });
+    return rows[0]!.id;
+  };
+  // The live project had its owner before shared spaces came.
+  const userId = await addUser(EMAIL, password);
+  await run('shared-spaces.sql');
   const objects = new Map<string, { type: string; bytes: Buffer }>();
 
-  const session = () => {
+  const session = (email: string) => {
+    const { id } = accounts.get(email)!;
     const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
     const exp = Math.floor(Date.now() / 1000) + 3600;
-    const user = { id: userId, aud: 'authenticated', email: EMAIL, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-    return { access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: userId, exp })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: randomUUID(), user };
+    const user = { id, aud: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+    return { access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: id, exp })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: `${email} ${randomUUID()}`, user };
   };
 
   const fake: Fake = {
-    url: '', db, userId, down: false, loseNextAnswer: false, requests: [],
+    url: '', db, userId, addUser,
+    startSpace: async (name = 'Venture') => (await db.query<{ id: string }>("select private.start_space($1, $2, 'Owner') as id", [name, EMAIL])).rows[0]!.id,
+    down: false, loseNextAnswer: false, requests: [],
     as: (user, sql, values = []) =>
       db.transaction(async (tx) => {
         await tx.query("select set_config('request.jwt.sub', $1, true)", [user ?? '']);
@@ -71,14 +86,15 @@ export async function startFake(port = 0, password = 'correct horse battery'): P
     const user = token ? ((JSON.parse(Buffer.from(token[2]!, 'base64url').toString()) as { sub: string }).sub ?? null) : null;
 
     if (path === '/auth/v1/token') {
-      if (url.searchParams.get('grant_type') === 'refresh_token') return [200, session()];
+      if (url.searchParams.get('grant_type') === 'refresh_token') return [200, session((json().refresh_token as string).split(' ')[0]!)];
       const input = json();
-      if (input.email !== EMAIL || input.password !== password) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
-      return [200, session()];
+      if (accounts.get(input.email)?.password !== input.password) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+      return [200, session(input.email)];
     }
     if (path === '/auth/v1/user') {
-      if (req.method === 'PUT') password = json().password;
-      return [200, session().user];
+      const [email, account] = [...accounts].find(([, { id }]) => id === user)!;
+      if (req.method === 'PUT') account.password = json().password;
+      return [200, session(email).user];
     }
     if (path === '/auth/v1/logout') return [204, null];
     if (path === '/auth/v1/recover') return [200, {}];
@@ -88,6 +104,29 @@ export async function startFake(port = 0, password = 'correct horse battery'): P
       const after = Number(url.searchParams.get('rev')!.replace('gt.', ''));
       const [offset, limit] = [Number(url.searchParams.get('offset') ?? 0), Number(url.searchParams.get('limit') ?? 1000)];
       return [200, await fake.as(user, 'select kind, id, data, updated_at from public.brain_items where rev > $1 order by rev, kind, id offset $2 limit $3', [after, offset, limit])];
+    }
+    const space = url.searchParams.get('space_id')?.replace('eq.', '');
+    if (path === '/rest/v1/space_heads') return [200, await fake.as(user, 'select rev::int from public.space_heads where space_id = $1', [space])];
+    if (path === '/rest/v1/space_items') {
+      const after = Number(url.searchParams.get('rev')!.replace('gt.', ''));
+      const [offset, limit] = [Number(url.searchParams.get('offset') ?? 0), Number(url.searchParams.get('limit') ?? 1000)];
+      return [200, await fake.as(user, 'select kind, id, data, updated_at from public.space_items where space_id = $1 and rev > $2 order by rev, kind, id offset $3 limit $4', [space, after, offset, limit])];
+    }
+    if (path === '/rest/v1/rpc/save_space_items') {
+      const { space: to, base_rev, changes } = json();
+      const [row] = await fake.as<{ rev: number | null }>(user, 'select public.save_space_items($1, $2, $3)::int as rev', [to, base_rev, JSON.stringify(changes)]);
+      return [200, row!.rev];
+    }
+    if (path === '/rest/v1/rpc/my_spaces') return [200, await fake.as(user, 'select * from public.my_spaces()')];
+    if (path === '/rest/v1/rpc/people') return [200, await fake.as(user, 'select * from public.people($1)', [json().space])];
+    if (path === '/rest/v1/rpc/approve_person') {
+      const { space: to, person_email, person_name } = json();
+      await fake.as(user, 'select public.approve_person($1, $2, $3)', [to, person_email, person_name]);
+      return [204, null];
+    }
+    if (path === '/rest/v1/rpc/remove_person') {
+      await fake.as(user, 'select public.remove_person($1, $2)', [json().space, json().person_email]);
+      return [204, null];
     }
     if (path === '/rest/v1/rpc/save_items') {
       const { base_rev, changes } = json();
@@ -137,9 +176,9 @@ export async function startFake(port = 0, password = 'correct horse battery'): P
     try {
       result = await answer(req, url, Buffer.concat(chunks));
     } catch (error) {
-      result = [403, { code: (error as { code?: string }).code ?? 'X', message: (error as Error).message }];
+      result = [(error as { code?: string }).code === '22023' ? 400 : 403, { code: (error as { code?: string }).code ?? 'X', message: (error as Error).message }];
     }
-    if (fake.loseNextAnswer && url.pathname.endsWith('/save_items')) {
+    if (fake.loseNextAnswer && /save_(space_)?items$/.test(url.pathname)) {
       fake.loseNextAnswer = false;
       return void req.socket.destroy();
     }
@@ -161,7 +200,9 @@ if (process.argv[1]?.endsWith('fake-supabase.ts')) {
     if (url.pathname === '/down') fake.down = true;
     if (url.pathname === '/up') fake.down = false;
     if (url.pathname === '/lose') fake.loseNextAnswer = true;
-    const rows = url.pathname === '/items' ? (await fake.db.query('select kind, id, data from public.brain_items')).rows : url.pathname === '/objects' ? (await fake.db.query('select name from storage.objects')).rows : [];
+    if (url.pathname === '/space') await fake.startSpace(url.searchParams.get('name')!);
+    if (url.pathname === '/adduser') await fake.addUser(url.searchParams.get('email')!, url.searchParams.get('password')!).catch((error: Error) => res.setHeader('x-problem', error.message));
+    const rows = url.pathname === '/spaceitems' ? (await fake.db.query('select kind, id, data from public.space_items')).rows : url.pathname === '/items' ? (await fake.db.query('select kind, id, data from public.brain_items')).rows : url.pathname === '/objects' ? (await fake.db.query('select name from storage.objects')).rows : [];
     res.end(JSON.stringify(rows));
   }).listen(Number(process.argv[2] ?? 54321) + 1, '127.0.0.1');
   console.log(`fake Supabase on ${fake.url}`);

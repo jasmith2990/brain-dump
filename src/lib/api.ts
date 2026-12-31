@@ -131,6 +131,10 @@ export const api = {
   uploadFile: (projectId: string, file: File, onProgress: (fraction: number) => void): Promise<Created> =>
     own(backend.attach(projectId, file, onProgress)),
 
+  people: (space: string) => own(backend.people(space)),
+  approvePerson: (space: string, name: string, email: string) => own(backend.approvePerson(space, name, email)),
+  removePerson: (space: string, email: string) => own(backend.removePerson(space, email)),
+
   pull: () => own(backend.pull()),
   makeBackup: () => own(backend.makeBackup()),
   restoreBackup: (file: Blob) => own(backend.restoreBackup(file)),

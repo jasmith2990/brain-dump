@@ -112,7 +112,7 @@ function Entry({ project, entry }: { project: Project; entry: LogEntry }) {
         <>
           <div className="min-w-0 flex-1">
             <Formatted text={entry.text} />
-            {entry.editedAt && <p className="mt-1 text-[0.9375rem] text-faint">Edited</p>}
+            {(entry.by || entry.editedAt) && <p className="mt-1 text-[0.9375rem] text-faint">{[entry.by, entry.editedAt && 'Edited'].filter(Boolean).join(', ')}</p>}
           </div>
           <div className="-my-1 flex shrink-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:-ml-2 pointer-coarse:opacity-100">
             <button type="button" className="icon-btn" aria-label="Edit entry" title="Edit" onClick={() => setDraft(entry.text)}>

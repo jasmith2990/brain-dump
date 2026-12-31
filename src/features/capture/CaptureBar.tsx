@@ -1,7 +1,7 @@
 import { CornerDownLeft, FolderInput, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { normalizeTags, parseCapture } from '../../../shared/capture.ts';
-import { IMPORTANCE, LIMITS } from '../../../shared/constants.ts';
+import { IMPORTANCE, LIMITS, PERSONAL } from '../../../shared/constants.ts';
 import type { Importance } from '../../../shared/types.ts';
 import { ImportancePicker } from '../../components/Importance.tsx';
 import { useKnownTags } from '../../components/Tags.tsx';
@@ -10,7 +10,7 @@ import { plural } from '../../lib/format.ts';
 import { useHasKeyboard } from '../../lib/hooks.ts';
 import { capture, discard, useOutbox } from '../../lib/outbox.ts';
 import { remove } from '../../lib/actions.ts';
-import { useApp } from '../../lib/store.ts';
+import { useApp, useSpace } from '../../lib/store.ts';
 import { setUi, toast } from '../../lib/ui.ts';
 
 interface Draft {
@@ -19,8 +19,8 @@ interface Draft {
   tags: string[];
 }
 const EMPTY: Draft = { text: '', level: null, tags: [] };
-/** Survives moving between pages, so a half-typed thought is still there afterwards. */
-let kept = EMPTY;
+/** Per space, so a half-typed thought survives moving around but never turns up among other people's. */
+const kept = new Map<string, Draft>();
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 export const MOD = isMac ? '⌘' : 'Ctrl';
@@ -37,14 +37,17 @@ export function openCapture(): void {
 }
 
 export function CaptureBar({ home, onDone }: { home?: boolean; onDone?: () => void }) {
-  const [draft, setDraft] = useState(kept);
+  const space = useSpace();
+  const place = space?.id ?? PERSONAL;
+  const [draft, setDraft] = useState(kept.get(place) ?? EMPTY);
   const field = useRef<HTMLTextAreaElement>(null);
   const hasKeyboard = useHasKeyboard();
   const knownTags = useKnownTags();
 
   const update = (change: Partial<Draft>) => {
-    kept = { ...draft, ...change };
-    setDraft(kept);
+    const next = { ...draft, ...change };
+    kept.set(place, next);
+    setDraft(next);
   };
 
   const parsed = parseCapture(draft.text);
@@ -84,8 +87,9 @@ export function CaptureBar({ home, onDone }: { home?: boolean; onDone?: () => vo
     finish();
     if (andPromote) {
       void saved.then((ok) => {
+        if (useApp.getState().space !== place) return;
         if (ok) setUi({ promoting: [id] });
-        else toast('Kept in this browser for now. You can promote it once Brain Dump is running again.');
+        else toast('Kept in this browser for now. You can promote it once it has been saved.');
       });
     } else if (!home) {
       toast('In the dump', { undo: () => void takeBack(id) });
@@ -130,7 +134,7 @@ export function CaptureBar({ home, onDone }: { home?: boolean; onDone?: () => vo
         maxLength={LIMITS.thoughtText}
         aria-label="New thought"
         aria-keyshortcuts="n"
-        placeholder="What’s in your head?"
+        placeholder={space ? `A thought for ${space.name}` : 'What’s in your head?'}
         enterKeyHint="send"
         className="grow block max-h-[40dvh] w-full bg-transparent px-5 pt-5 pb-3 text-2xl! leading-snug outline-none placeholder:text-faint sm:px-6 sm:pt-6 sm:text-[1.75rem]!"
         onChange={(event) => update({ text: event.target.value })}

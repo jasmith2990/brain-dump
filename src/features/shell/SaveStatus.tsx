@@ -2,7 +2,7 @@ import { CloudOff, Cloud, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { Link } from 'wouter';
 import { formatStamp } from '../../lib/format.ts';
-import { useApp } from '../../lib/store.ts';
+import { useApp, useSpace } from '../../lib/store.ts';
 
 /** One line about whether everything typed so far is safely online. */
 export function useSaveText(): { text: string; tone: string; state: 'ok' | 'busy' | 'bad' } {
@@ -21,6 +21,7 @@ export function useSaveText(): { text: string; tone: string; state: 'ok' | 'busy
 export function SaveStatus() {
   const { text, tone, state } = useSaveText();
   const connected = useApp((app) => app.connected);
+  const space = useSpace();
   const Icon = !connected ? CloudOff : state === 'bad' ? TriangleAlert : state === 'busy' ? LoaderCircle : Cloud;
 
   return (
@@ -32,7 +33,7 @@ export function SaveStatus() {
       <Popover.Portal>
         <Popover.Content className="menu anim-fade w-88 max-w-[calc(100vw-1.5rem)] p-4!" align="end" sideOffset={6} collisionPadding={10}>
           <p className="font-cond text-lg font-semibold">{text}</p>
-          <p className="mt-2 text-muted">Everything is saved online in your own Supabase project. Only your account can open it.</p>
+          <p className="mt-2 text-muted">{space ? `Everything here is saved online for everyone in ${space.name}.` : 'Everything is saved online. Only your account can open it.'}</p>
           <div className="mt-3 flex gap-2">
             <Popover.Close asChild>
               <Link href="/settings" className="btn btn-small">

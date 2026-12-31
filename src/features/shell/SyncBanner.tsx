@@ -1,7 +1,7 @@
 import { CloudOff } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { plural } from '../../lib/format.ts';
-import { useOutbox } from '../../lib/outbox.ts';
+import { useUnsentCount } from '../../lib/outbox.ts';
 import { useApp } from '../../lib/store.ts';
 
 /** True once `on` has held for a moment, so a short hiccup does not flash a warning. */
@@ -28,7 +28,7 @@ function Bar({ icon, tone, children }: { icon: ReactNode; tone: string; children
 
 export function SyncBanner() {
   const offline = useSettled(!useApp((state) => state.connected), 1500);
-  const unsent = useOutbox((state) => state.items.length);
+  const unsent = useUnsentCount();
   if (!offline) return null;
   return (
     <Bar tone="text-critical" icon={<CloudOff size={20} />}>

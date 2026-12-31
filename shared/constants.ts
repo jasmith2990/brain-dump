@@ -36,3 +36,6 @@ export const LIMITS = {
   phaseName: 40,
   phases: 12,
 } as const;
+
+/** Stands for the notes only their owner sees, next to the ids of shared spaces. */
+export const PERSONAL = 'personal';

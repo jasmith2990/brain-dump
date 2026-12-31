@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { formatSize } from '../../shared/files.ts';
+import { inSpace } from '../backend/index.ts';
 import { api } from './api.ts';
 import { feedback } from './feedback.ts';
 import { receive, useApp } from './store.ts';
@@ -43,7 +44,7 @@ function next(): void {
 }
 
 export function startUploads(projectId: string, files: File[], onAdded?: (attachmentId: string) => void): void {
-  const { maxUploadMb } = useApp.getState();
+  const { maxUploadMb, space } = useApp.getState();
   for (const file of files) {
     if (file.size > maxUploadMb * 1_000_000) {
       toast(`${file.name} is ${formatSize(file.size)}. The limit is ${maxUploadMb} MB.`, { tone: 'error' });
@@ -55,11 +56,12 @@ export function startUploads(projectId: string, files: File[], onAdded?: (attach
     }));
     waiting.push(async () => {
       try {
-        const { patch, id: attachmentId } = await api.uploadFile(projectId, file, (progress) => change(id, { progress }));
+        const { patch, id: attachmentId } = await inSpace(space, () => api.uploadFile(projectId, file, (progress) => change(id, { progress })));
         receive(patch);
         dismissUpload(id);
         feedback('dump');
-        onAdded?.(attachmentId);
+        // It links the file to a task, which only works while that task's space is open.
+        if (useApp.getState().space === space) onAdded?.(attachmentId);
       } catch (error) {
         change(id, { error: error instanceof Error ? error.message : 'The upload failed.' });
       }

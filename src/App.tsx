@@ -70,6 +70,8 @@ function Pages() {
 
 function Screen() {
   const screen = useApp((state) => state.screen);
+  const space = useApp((state) => state.space);
+  const switching = useApp((state) => state.switching);
   switch (screen) {
     case 'loading':
       return <Loading />;
@@ -82,7 +84,8 @@ function Screen() {
     case 'ready':
       return (
         <Shell>
-          <Pages />
+          {/* A new space is a fresh start: nothing on a page may carry over. */}
+          {!switching && <Pages key={space} />}
         </Shell>
       );
   }
@@ -93,13 +96,13 @@ export function App() {
   useAllPages();
   return (
     <CrashGuard>
-     <Router hook={useHashPath} searchHook={useHashSearch}>
-      <Tooltip.Provider delayDuration={400}>
-        <Screen />
-        <ConfirmHost />
-        <Toasts />
-      </Tooltip.Provider>
-     </Router>
+      <Router hook={useHashPath} searchHook={useHashSearch}>
+        <Tooltip.Provider delayDuration={400}>
+          <Screen />
+          <ConfirmHost />
+          <Toasts />
+        </Tooltip.Provider>
+      </Router>
     </CrashGuard>
   );
 }

@@ -1,31 +1,14 @@
-import { createClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fileEntry, openBackup, packBackup, snapshotText } from '../src/backend/backup.ts';
-import { supabaseRemote } from '../src/backend/remote.ts';
-import { projectRoutes } from '../src/backend/routes/projects.ts';
-import { thoughtRoutes } from '../src/backend/routes/thoughts.ts';
 import { loadSample, removeSample } from '../src/backend/sample.ts';
-import { Store } from '../src/backend/store.ts';
-import type { Patch } from '../shared/types.ts';
-import { EMAIL, type Fake, startFake } from './fake-supabase.ts';
+import { device as newDevice, texts } from './device.ts';
+import { type Fake, startFake } from './fake-supabase.ts';
 
 let fake: Fake;
 beforeEach(async () => void (fake = await startFake()));
 afterEach(() => fake.close());
 
-/** One device: its own sign-in and its own copy of the data. */
-async function device(signIn = true) {
-  const client = createClient(fake.url, 'key', { auth: { persistSession: false, autoRefreshToken: false } });
-  if (signIn) await client.auth.signInWithPassword({ email: EMAIL, password: 'correct horse battery' });
-  const patches: Patch[] = [];
-  const store = new Store(supabaseRemote(client), { patch: (patch) => patches.push(patch), sync: () => {} });
-  const ctx = { requireStore: () => store };
-  const [thoughts, projects] = [thoughtRoutes(ctx), projectRoutes(ctx)];
-  const call = (method: string, path: string, body?: unknown): Promise<any> =>
-    store.mutate(() => (path.startsWith('/thoughts') ? thoughts.handle(method, path.slice(9), body) : projects.handle(method, path.slice(9), body)));
-  return { store, call, patches };
-}
-const texts = (store: Store) => store.data.thoughts.map((thought) => thought.text).sort();
+const device = (...options: Parameters<typeof newDevice> extends [Fake, ...infer Rest] ? Rest : never) => newDevice(fake, ...options);
 
 describe('saving online', () => {
   it('keeps thoughts, projects and settings for the next visit', async () => {
@@ -147,7 +130,7 @@ describe('who can see what', () => {
   });
 
   it('refuses a second account', async () => {
-    await expect(fake.db.query("insert into auth.users (email) values ('someone@else.com')")).rejects.toThrow(/already has its owner/);
+    await expect(fake.db.query("insert into auth.users (email) values ('someone@else.com')")).rejects.toThrow(/only for people its owner approved/);
   });
 });
 

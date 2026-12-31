@@ -10,9 +10,12 @@ export class Tx {
   readonly thoughts = new Map<string, Thought | null>();
   readonly projects = new Map<string, Project | null>();
   settings: Settings | null = null;
+  /** Set in a shared space: goes on whatever this batch adds. */
+  readonly by: string | null;
   private readonly source: { thought(id: string): Thought | undefined; project(id: string): Project | undefined };
 
-  constructor(source: Tx['source'], now: string) {
+  constructor(source: Tx['source'], now: string, by: string | null = null) {
+    this.by = by;
     this.source = source;
     this.now = now;
   }

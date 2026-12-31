@@ -13,7 +13,7 @@ import { api } from '../../lib/api.ts';
 import { plural } from '../../lib/format.ts';
 import { isBlocked, isTyping, useNow, useTitle } from '../../lib/hooks.ts';
 import { useUnsent } from '../../lib/outbox.ts';
-import { send, useApp } from '../../lib/store.ts';
+import { send, useApp, useSpace } from '../../lib/store.ts';
 import { CaptureBar, homeCapture } from '../capture/CaptureBar.tsx';
 import { ThoughtRow } from '../inbox/ThoughtRow.tsx';
 import { BrainStage } from './BrainStage.tsx';
@@ -145,25 +145,30 @@ function ProjectLine({ project }: { project: Project }) {
 }
 
 function Welcome() {
+  const space = useSpace();
   const [busy, setBusy] = useState(false);
   return (
     <div className="mx-auto mt-10 max-w-xl px-5 text-center">
       <p className="text-lg text-muted">
         Get it out of your head and press Enter. Sort it later in the inbox, then promote what matters to a project.
       </p>
-      <button
-        type="button"
-        className="btn mt-5"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          await attempt(send(api.loadSample));
-          setBusy(false);
-        }}
-      >
-        Show me with sample data
-      </button>
-      <p className="mt-2 text-[0.9375rem] text-faint">You can remove the samples in Settings at any time.</p>
+      {!space && (
+        <>
+          <button
+            type="button"
+            className="btn mt-5"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await attempt(send(api.loadSample));
+              setBusy(false);
+            }}
+          >
+            Show me with sample data
+          </button>
+          <p className="mt-2 text-[0.9375rem] text-faint">You can remove the samples in Settings at any time.</p>
+        </>
+      )}
     </div>
   );
 }

@@ -80,7 +80,7 @@ export function thoughtRoutes(ctx: AppContext): Routes {
       const createdAt = input.createdAt && input.createdAt < tx.now ? input.createdAt : tx.now;
       tx.putThought({
         id: thoughtId, text: input.text.trim(), importance: input.importance, tags: normalizeTags(input.tags),
-        status: 'inbox', snoozedUntil: null, reviewedAt: null, promotedTo: null, createdAt, updatedAt: tx.now,
+        status: 'inbox', snoozedUntil: null, reviewedAt: null, promotedTo: null, createdAt, updatedAt: tx.now, ...(tx.by && { by: tx.by }),
       });
     });
     res.status(201).json({ patch, id: thoughtId });

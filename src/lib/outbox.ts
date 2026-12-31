@@ -1,10 +1,18 @@
 import { create } from 'zustand';
+import { PERSONAL } from '../../shared/constants.ts';
 import { newId } from '../../shared/ids.ts';
 import type { Importance, Thought } from '../../shared/types.ts';
+import { inSpace } from '../backend/index.ts';
 import { api, ApiError } from './api.ts';
 import { onConnect, send, useApp } from './store.ts';
 
-type Capture = Pick<Thought, 'id' | 'text' | 'importance' | 'tags' | 'createdAt'>;
+type Capture = Pick<Thought, 'id' | 'text' | 'importance' | 'tags' | 'createdAt'> & {
+  /** Whose it is and where it goes. Older versions left these out, when there was only one of each. */
+  user?: string;
+  space?: string;
+};
+const isMine = (item: Capture) => (item.user ?? useApp.getState().user) === useApp.getState().user;
+const spaceOf = (item: Capture) => item.space ?? PERSONAL;
 
 const KEY = 'brain-dump-outbox';
 
@@ -41,14 +49,15 @@ async function drain(): Promise<void> {
   try {
     const refused = new Set<string>();
     for (;;) {
-      const next = useOutbox.getState().items.find((item) => !refused.has(item.id));
+      const next = useOutbox.getState().items.find((item) => isMine(item) && !refused.has(item.id));
       if (!next) break;
       try {
-        await send(() => api.createThought(next));
+        const { user, space, ...thought } = next;
+        await inSpace(spaceOf(next), () => send(() => api.createThought(thought)));
         store(useOutbox.getState().items.filter((item) => item.id !== next.id));
       } catch (error) {
-        // Refused for its content: keep it and go on. Anything else: try them all later.
-        if (error instanceof ApiError && error.status === 400) refused.add(next.id);
+        // Refused for its content or its space: keep it and go on. Anything else: try them all later.
+        if (error instanceof ApiError && (error.status === 400 || error.status === 403)) refused.add(next.id);
         else break;
       }
     }
@@ -63,7 +72,8 @@ export function capture(fields: { text: string; importance: Importance | null; t
   saved: Promise<boolean>;
 } {
   const id = newId.thought();
-  store([...useOutbox.getState().items, { id, ...fields, createdAt: new Date().toISOString() }]);
+  const { user, space } = useApp.getState();
+  store([...useOutbox.getState().items, { id, ...fields, createdAt: new Date().toISOString(), user, space }]);
   return { id, saved: drain().then(() => waitUntilSent(id)) };
 }
 
@@ -80,13 +90,20 @@ export function discard(id: string): void {
 
 onConnect(() => void drain());
 
-/** Unsent captures in the shape of thoughts, so lists can show them. */
+/** How many thoughts of this account wait here, whatever space they are for. */
+export function useUnsentCount(): number {
+  const user = useApp((state) => state.user);
+  return useOutbox((state) => state.items.filter((item) => (item.user ?? user) === user).length);
+}
+
+/** Unsent captures for the open space in the shape of thoughts, so lists can show them. */
 export function useUnsent(): Thought[] {
   const items = useOutbox((state) => state.items);
   const known = useApp((state) => state.data.thoughts);
+  const open = useApp((state) => state.space);
   return items
-    .filter((item) => !known.some((thought) => thought.id === item.id))
-    .map((item) => ({
+    .filter((item) => isMine(item) && spaceOf(item) === open && !known.some((thought) => thought.id === item.id))
+    .map(({ user, space, ...item }) => ({
       ...item, status: 'inbox', snoozedUntil: null, reviewedAt: null, promotedTo: null, updatedAt: item.createdAt,
     }));
 }

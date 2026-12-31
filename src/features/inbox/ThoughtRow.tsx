@@ -79,6 +79,7 @@ export function ThoughtRow({
               title={new Date(thought.createdAt).toLocaleString()}
             >
               {formatAge(thought.createdAt, now)}
+              {thought.by && ` by ${thought.by}`}
             </span>
           )}
           {snoozed && (

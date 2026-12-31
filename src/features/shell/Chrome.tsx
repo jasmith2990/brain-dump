@@ -1,16 +1,53 @@
-import { Moon, Plus, Settings, Sun, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, Lock, Moon, Plus, Settings, Sun, Users, Volume2, VolumeX } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
-import { TAGLINE } from '../../../shared/constants.ts';
+import { PERSONAL, TAGLINE } from '../../../shared/constants.ts';
 import { Emblem } from '../../components/Brand.tsx';
-import { Tip } from '../../components/Menu.tsx';
+import { Menu, MenuItem, Tip } from '../../components/Menu.tsx';
 import { changeSettings } from '../../lib/actions.ts';
 import { feedback } from '../../lib/feedback.ts';
-import { useSettings } from '../../lib/store.ts';
+import { switchSpace, useApp, useSettings, useSpace } from '../../lib/store.ts';
 import { openCapture } from '../capture/CaptureBar.tsx';
 import { isActive, PAGES, useCounts } from './nav.ts';
 import { SaveStatus, useSaveText } from './SaveStatus.tsx';
 
+/** Says whose notes these are, and switches between them. Only there once a shared space exists. */
+function SpaceMenu() {
+  const spaces = useApp((state) => state.spaces);
+  const space = useSpace();
+  const Icon = space ? Users : Lock;
+  return (
+    <Menu
+      align="start"
+      label="Whose notes"
+      trigger={
+        <button
+          type="button"
+          className={`cut ml-2 flex h-9 min-w-0 items-center gap-2 border px-2.5 font-cond text-[1.0625rem] font-semibold pointer-coarse:h-11 ${space ? 'border-volt-deep text-volt' : 'border-line-strong'}`}
+          style={{ '--cut': '7px' }}
+          aria-label={`Open space: ${space?.name ?? 'Personal'}. Switch`}
+        >
+          <Icon size={17} className="shrink-0" aria-hidden />
+          <span className="truncate">{space?.name ?? 'Personal'}</span>
+          <ChevronDown size={16} className="shrink-0 text-muted" aria-hidden />
+        </button>
+      }
+    >
+      <MenuItem active={!space} onSelect={() => void switchSpace(PERSONAL)}>
+        <Lock aria-hidden /> Personal
+        <span className="ml-auto pl-5 text-[0.9375rem] font-normal text-muted">Only you</span>
+      </MenuItem>
+      {spaces.map((item) => (
+        <MenuItem key={item.id} active={item.id === space?.id} onSelect={() => void switchSpace(item.id)}>
+          <Users aria-hidden /> <span className="min-w-0 truncate">{item.name}</span>
+          <span className="ml-auto pl-5 text-[0.9375rem] font-normal text-muted">Shared</span>
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
+
 export function TopBar() {
+  const hasSpaces = useApp((state) => state.spaces.length > 0);
   const [location] = useLocation();
   const counts = useCounts();
   const { theme, sound } = useSettings();
@@ -18,11 +55,12 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Brain Dump, home">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Brain Dump, home">
           <Emblem size={40} />
-          <span className="font-stencil text-xl tracking-wide max-sm:text-lg">Brain Dump</span>
+          <span className={`font-stencil text-xl tracking-wide max-sm:text-lg ${hasSpaces ? 'max-lg:hidden' : ''}`}>Brain Dump</span>
         </Link>
-        <nav aria-label="Main" className="ml-5 flex h-full max-md:hidden">
+        {hasSpaces && <SpaceMenu />}
+        <nav aria-label="Main" className={`${hasSpaces ? 'ml-2' : 'ml-5'} flex h-full max-md:hidden`}>
           {PAGES.map(({ path, label }) => {
             const active = isActive(path, location);
             return (
@@ -41,7 +79,7 @@ export function TopBar() {
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
           <SaveStatus />
           <Tip label={sound ? 'Turn sounds off' : 'Turn sounds on'} side="bottom">
             <button
