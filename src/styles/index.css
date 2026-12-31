@@ -1,0 +1,659 @@
+@import '@fontsource/saira-stencil-one/400.css';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow-semi-condensed/500.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
+@import '@fontsource/barlow-semi-condensed/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import 'tailwindcss';
+
+/*
+ * Everything here comes from the artwork: cut-corner steel plates, the strip lights at
+ * their edges, the ////-shaped vents, weathered bronze, and electric green on charcoal.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #121820;
+  --raised: #1a232d;
+  --well: #090d12;
+  --line: #26323c;
+  --line-strong: #435460;
+  --ink: #e9f1ed;
+  --muted: #a3b4ae;
+  --faint: #7b8d87;
+  --volt: #00ff88;
+  --volt-deep: #10b981;
+  --arc: #45e3ff;
+  --steel: #8ea3a9;
+  --bronze: #c4895a;
+  --action: #00ff88;
+  --action-hover: #6bffb8;
+  --on-action: #03150c;
+  --critical: #ff7556;
+  --high: #f2b056;
+  --medium: #1fe08c;
+  --low: #45cbe6;
+  --someday: #8ea3a9;
+  --shadow: 0 18px 50px -12px rgb(0 0 0 / 0.7);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e4eae7;
+  --panel: #f2f6f4;
+  --raised: #ffffff;
+  --well: #ffffff;
+  --line: #c8d3ce;
+  --line-strong: #93a69e;
+  --ink: #0f1f19;
+  --muted: #43564e;
+  --faint: #566860;
+  --volt: #04764b;
+  --volt-deep: #0a9566;
+  --arc: #0a7488;
+  --steel: #586b72;
+  --bronze: #87562a;
+  --action: #04764b;
+  --action-hover: #035f3c;
+  --on-action: #ffffff;
+  --critical: #bd3517;
+  --high: #8d5600;
+  --medium: #04764b;
+  --low: #0a7084;
+  --someday: #586b72;
+  --shadow: 0 18px 44px -16px rgb(15 31 25 / 0.35);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-volt: var(--volt);
+  --color-volt-deep: var(--volt-deep);
+  --color-arc: var(--arc);
+  --color-steel: var(--steel);
+  --color-bronze: var(--bronze);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-medium: var(--medium);
+  --color-low: var(--low);
+  --color-someday: var(--someday);
+  --font-sans: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-cond: 'Barlow Semi Condensed', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-stencil: 'Saira Stencil One', 'Barlow Semi Condensed', sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --shadow-float: var(--shadow);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    scrollbar-color: var(--line-strong) transparent;
+    /* Room for the phone tab bar and the sticky header when jumping to something. */
+    scroll-padding: 5rem 0 6rem;
+  }
+  body {
+    @apply font-sans text-ink bg-bg text-base leading-normal antialiased;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--volt-deep) 45%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--volt);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'],
+  summary,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  input[type='checkbox'] {
+    @apply cut relative shrink-0 border border-line-strong bg-well;
+    --cut: 5px;
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    cursor: pointer;
+  }
+  input[type='checkbox']:disabled {
+    cursor: default;
+  }
+  input[type='checkbox']:enabled:hover {
+    border-color: var(--volt);
+  }
+  input[type='checkbox']:checked {
+    border-color: transparent;
+    background: var(--volt-deep);
+  }
+  input[type='checkbox']:checked::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.500 6.300 5 8.700 9.600 3.500' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") center / 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.500 6.300 5 8.700 9.600 3.500' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") center / 100% no-repeat;
+  }
+  input[type='radio'] {
+    @apply relative shrink-0 border border-line-strong bg-well;
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    corner-shape: bevel;
+    cursor: pointer;
+  }
+  input[type='radio']:enabled:hover,
+  input[type='radio']:checked {
+    border-color: var(--volt);
+  }
+  input[type='radio']:checked::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    corner-shape: bevel;
+    background: var(--volt-deep);
+  }
+}
+
+/* Cut corners. Browsers without corner-shape show small round ones instead. */
+@utility cut {
+  border-radius: var(--cut, 10px);
+  corner-shape: bevel;
+  @supports not (corner-shape: bevel) {
+    border-radius: min(var(--cut, 10px), 6px);
+  }
+}
+
+@layer components {
+  /* The strip light at the edge of a steel plate. */
+  .strip::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    margin-inline: auto;
+    width: min(60%, 18rem);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--volt), transparent);
+    pointer-events: none;
+  }
+
+  .plate {
+    @apply cut relative;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--panel), var(--panel)) padding-box,
+      linear-gradient(115deg, var(--steel), var(--line-strong) 28%, var(--bronze) 55%, var(--line-strong) 78%, var(--steel)) border-box;
+  }
+
+  .btn {
+    @apply cut inline-flex shrink-0 items-center justify-center gap-2 border font-cond font-semibold whitespace-nowrap select-none;
+    --cut: 7px;
+    min-height: 2.5rem;
+    padding-inline: 0.9rem;
+    border-color: var(--line-strong);
+    background: var(--raised);
+    transition:
+      background-color 0.12s,
+      border-color 0.12s,
+      color 0.12s,
+      transform 0.06s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--volt-deep);
+    color: var(--volt);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .btn-main {
+    border-color: transparent;
+    background: var(--action);
+    color: var(--on-action);
+  }
+  .btn-main:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--action-hover);
+    color: var(--on-action);
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .btn-danger {
+    border-color: color-mix(in oklab, var(--critical) 55%, transparent);
+    color: var(--critical);
+  }
+  .btn-danger:hover:not(:disabled) {
+    border-color: var(--critical);
+    background: color-mix(in oklab, var(--critical) 14%, var(--raised));
+    color: var(--critical);
+  }
+  .btn-small {
+    min-height: 2rem;
+    padding-inline: 0.65rem;
+    font-size: 0.9375rem;
+  }
+
+  .icon-btn {
+    @apply cut inline-grid shrink-0 place-items-center text-muted;
+    --cut: 6px;
+    width: 2.25rem;
+    height: 2.25rem;
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
+  .icon-btn:hover:not(:disabled),
+  .icon-btn[data-state='open'] {
+    background: var(--raised);
+    color: var(--volt);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+  }
+  @media (pointer: coarse) {
+    .icon-btn {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    .btn,
+    .btn-small {
+      min-height: 2.75rem;
+    }
+  }
+
+  .field {
+    @apply cut w-full border border-line bg-well px-3 py-2 text-ink;
+    --cut: 7px;
+    transition: border-color 0.12s;
+  }
+  .field::placeholder,
+  .bare::placeholder {
+    color: var(--faint);
+  }
+  .field:hover {
+    border-color: var(--line-strong);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--volt);
+  }
+  /* Text that turns into an input when clicked. */
+  .bare {
+    @apply cut w-full border border-transparent bg-transparent text-ink;
+    --cut: 5px;
+    transition:
+      border-color 0.12s,
+      background-color 0.12s;
+  }
+  .bare:hover:not(:focus) {
+    border-color: var(--line);
+  }
+  .bare:focus {
+    outline: none;
+    border-color: var(--volt);
+    background: var(--well);
+  }
+  textarea.grow {
+    field-sizing: content;
+    resize: none;
+  }
+
+  .kbd {
+    @apply cut inline-grid min-w-5 place-items-center border border-line-strong px-1 font-mono text-[0.75rem] leading-[1.35] text-muted;
+    --cut: 4px;
+  }
+
+  .menu {
+    @apply cut z-50 max-h-(--radix-popper-available-height) min-w-48 overflow-y-auto border border-line-strong bg-raised p-1.5 shadow-float;
+  }
+  .menu-item {
+    @apply cut flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left outline-none select-none;
+    --cut: 5px;
+  }
+  .menu-item[data-highlighted],
+  .menu-item[aria-selected='true'] {
+    background: color-mix(in oklab, var(--volt-deep) 22%, transparent);
+  }
+  .menu-item[data-disabled] {
+    opacity: 0.4;
+  }
+  @media (pointer: coarse) {
+    .menu-item {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* Progress drawn as the lit vents on the title plate. */
+  .charge {
+    display: block;
+    height: var(--charge-height, 10px);
+    background: var(--line);
+    -webkit-mask: repeating-linear-gradient(112deg, #000 0 5px, transparent 5px 8px);
+    mask: repeating-linear-gradient(112deg, #000 0 5px, transparent 5px 8px);
+  }
+  .charge > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--volt-deep), var(--volt));
+    transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .prose-brain {
+    @apply text-base leading-relaxed;
+    overflow-wrap: anywhere;
+  }
+  .prose-brain > * + * {
+    margin-top: 0.7em;
+  }
+  .prose-brain :is(h1, h2, h3, h4) {
+    @apply font-cond text-lg leading-tight font-semibold;
+    margin-top: 1.1em;
+  }
+  .prose-brain h1 {
+    font-size: 1.4rem;
+  }
+  .prose-brain ul {
+    list-style: square;
+    padding-left: 1.3em;
+  }
+  .prose-brain ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+  .prose-brain li::marker {
+    color: var(--bronze);
+  }
+  .prose-brain li:has(> input[type='checkbox']) {
+    list-style: none;
+    margin-left: -1.3em;
+  }
+  .prose-brain li > input[type='checkbox'] {
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.35em;
+    vertical-align: -0.2em;
+  }
+  .prose-brain a {
+    color: var(--volt);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose-brain code {
+    @apply font-mono text-[0.88em];
+    background: var(--well);
+    padding: 0.1em 0.3em;
+  }
+  .prose-brain pre {
+    @apply cut overflow-x-auto border border-line bg-well p-3;
+  }
+  .prose-brain pre code {
+    padding: 0;
+    background: none;
+  }
+  .prose-brain blockquote {
+    @apply text-muted;
+    padding-left: 1em;
+    border-left: 2px solid var(--line-strong);
+  }
+  .prose-brain table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  .prose-brain :is(th, td) {
+    border: 1px solid var(--line);
+    padding: 0.35em 0.65em;
+    text-align: left;
+    /* A wide table scrolls sideways. Its words stay whole. */
+    overflow-wrap: normal;
+  }
+  .prose-brain img {
+    max-width: 100%;
+  }
+  .prose-brain hr {
+    border-color: var(--line);
+  }
+
+  /* Faint circuit traces in two corners of the page, like the edges of the artwork. */
+  .circuits::before,
+  .circuits::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    width: min(38vw, 30rem);
+    aspect-ratio: 1;
+    background: var(--line);
+    opacity: 0.55;
+    -webkit-mask: url('../assets/traces.svg') center / contain no-repeat;
+    mask: url('../assets/traces.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+  .circuits::before {
+    left: 0;
+    bottom: 0;
+  }
+  .circuits::after {
+    right: 0;
+    top: 3.5rem;
+    transform: rotate(180deg);
+  }
+}
+
+@layer components {
+  .emblem {
+    filter: drop-shadow(0 0 7px color-mix(in oklab, var(--volt) 55%, transparent));
+  }
+
+  /* The artwork stays on its own dark ground, also in the light theme. */
+  .stage {
+    @apply relative isolate flex justify-center overflow-hidden;
+    background:
+      linear-gradient(transparent 60%, #0d1117),
+      radial-gradient(70% 130% at 50% 45%, #17302f 0%, #111a20 48%, #0d1117 78%);
+    /* The capture bar lies over this strip instead of over the artwork. */
+    padding-bottom: var(--stage-overlap, 0px);
+  }
+  .stage::before,
+  .stage::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    height: 100%;
+    aspect-ratio: 1;
+    background: #30424a;
+    opacity: 0.5;
+    --fade: linear-gradient(#000 70%, transparent);
+    -webkit-mask: url('../assets/traces.svg') center / contain no-repeat, var(--fade);
+    mask: url('../assets/traces.svg') center / contain no-repeat, var(--fade);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .stage::before {
+    left: 0;
+    bottom: 0;
+  }
+  .stage::after {
+    right: 0;
+    top: 0;
+    transform: rotate(180deg);
+    --fade: linear-gradient(transparent, #000 30%);
+  }
+  .stage-art {
+    position: relative;
+    flex: none;
+    height: var(--stage-height);
+    aspect-ratio: 2576 / 1449;
+    --sides: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    --ends: linear-gradient(#000 94%, transparent);
+    -webkit-mask: var(--sides), var(--ends);
+    mask: var(--sides), var(--ends);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .stage-art > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .stage-art > canvas {
+    mix-blend-mode: screen;
+  }
+  .stage-small {
+    --stage-height: clamp(220px, 34dvh, 340px);
+  }
+  .stage-normal {
+    --stage-height: clamp(290px, 52dvh, 560px);
+  }
+  .stage-large {
+    --stage-height: clamp(320px, 62dvh, 700px);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* ------------------------------------------------------------------ motion */
+
+@property --spark {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* A charge running around the capture plate while it has focus. */
+.live-edge {
+  transition: box-shadow 0.2s;
+}
+.live-edge:focus-within {
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    conic-gradient(from var(--spark), transparent 0 62%, var(--arc) 78%, var(--volt) 88%, #fff 92%, transparent 96%) border-box,
+    linear-gradient(var(--volt-deep), var(--volt-deep)) border-box;
+  box-shadow: 0 0 46px -14px var(--volt);
+  animation: spark 3.2s linear infinite;
+}
+@keyframes spark {
+  to {
+    --spark: 360deg;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    background-color: color-mix(in oklab, var(--volt) 24%, transparent);
+  }
+}
+@keyframes hum {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes strike {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes current {
+  to {
+    stroke-dashoffset: -480;
+  }
+}
+.anim-rise {
+  animation: rise 0.18s ease-out;
+}
+.anim-fade {
+  animation: fade 0.15s ease-out;
+}
+.anim-slide {
+  animation: slide-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-arrive {
+  animation: arrive 1.2s ease-out;
+}
+.anim-hum {
+  animation: hum 2.4s ease-in-out infinite;
+}
+
+/* On its way into a project. */
+.zipping {
+  transform: translateX(110%) skewX(-12deg);
+  opacity: 0;
+  transition:
+    transform 0.2s cubic-bezier(0.6, 0, 1, 0.6),
+    opacity 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
