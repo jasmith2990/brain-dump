@@ -1,10 +1,11 @@
-import { ChevronDown, Lock, Moon, Plus, Settings, Sun, Users, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, Lock, Moon, Music, Plus, Settings, Sun, Users, Volume2, VolumeX } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { PERSONAL, TAGLINE } from '../../../shared/constants.ts';
 import { Emblem } from '../../components/Brand.tsx';
 import { Menu, MenuItem, Tip } from '../../components/Menu.tsx';
 import { changeSettings } from '../../lib/actions.ts';
 import { feedback } from '../../lib/feedback.ts';
+import { HAS_MUSIC, toggleMusic, useMusic, useMusicPlayer } from '../../lib/music.ts';
 import { switchSpace, useApp, useSettings, useSpace } from '../../lib/store.ts';
 import { openCapture } from '../capture/CaptureBar.tsx';
 import { isActive, PAGES, useCounts } from './nav.ts';
@@ -46,6 +47,22 @@ function SpaceMenu() {
   );
 }
 
+function MusicButton() {
+  const on = useMusic((state) => state.on);
+  useMusicPlayer();
+  if (!HAS_MUSIC) return null;
+  return (
+    <Tip label={on ? 'Turn music off' : 'Turn music on'} side="bottom">
+      <button type="button" data-music className={`icon-btn ${on ? 'text-volt!' : ''}`} aria-label="Music" aria-pressed={on} onClick={toggleMusic}>
+        <span className="relative">
+          <Music size={20} aria-hidden />
+          {!on && <span className="absolute top-1/2 -left-0.5 h-0.5 w-6 -rotate-45 bg-current" aria-hidden />}
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
 export function TopBar() {
   const hasSpaces = useApp((state) => state.spaces.length > 0);
   const [location] = useLocation();
@@ -81,6 +98,7 @@ export function TopBar() {
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
           <SaveStatus />
+          <MusicButton />
           <Tip label={sound ? 'Turn sounds off' : 'Turn sounds on'} side="bottom">
             <button
               type="button"
@@ -98,7 +116,8 @@ export function TopBar() {
           <Tip label={theme === 'dark' ? 'Light theme' : 'Dark theme'} side="bottom">
             <button
               type="button"
-              className="icon-btn"
+              // A phone needs the room to say whose notes are open. The theme is in Settings too.
+              className={`icon-btn ${hasSpaces ? 'max-sm:hidden' : ''}`}
               aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
               onClick={() => void changeSettings({ theme: theme === 'dark' ? 'light' : 'dark' })}
             >

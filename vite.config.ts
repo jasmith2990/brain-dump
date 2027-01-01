@@ -11,7 +11,7 @@ function contentRules(): Plugin {
     apply: 'build',
     transformIndexHtml(html) {
       const url = process.env.VITE_SUPABASE_URL ?? /https:\/\/\w+\.supabase\.co/.exec(fs.readFileSync('src/config.ts', 'utf8'))![0];
-      const rules = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: ${url}; media-src ${url}; frame-src ${url}; connect-src ${url}; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
+      const rules = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: ${url}; media-src 'self' ${url}; frame-src ${url}; connect-src ${url}; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
       return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${rules}" />`);
     },
   };

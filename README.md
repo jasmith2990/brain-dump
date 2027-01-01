@@ -41,4 +41,5 @@ Run `supabase/schema.sql` and then `supabase/shared-spaces.sql` in its SQL Edito
 
 - Supabase pauses free projects after about a week with little use. Resume it at supabase.com.
 - Settings > Download a backup saves all thoughts, projects and files of the open space in one zip. The notes inside use the same format as the PC version's backups, and a backup `.json` from the PC version can be restored here, without its attached files.
+- The music button at the top plays `public/music.mp3` in the background. It is off until switched on, separately on each device. To change the track, replace that file. The track is not free to reuse.
 - Thoughts written without a connection wait in the browser and are saved once it is back.

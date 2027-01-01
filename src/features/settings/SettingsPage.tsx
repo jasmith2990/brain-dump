@@ -9,6 +9,7 @@ import { downloadBlob } from '../../lib/clipboard.ts';
 import { feedback } from '../../lib/feedback.ts';
 import { formatStamp, plural } from '../../lib/format.ts';
 import { useHasKeyboard, useTitle } from '../../lib/hooks.ts';
+import { canSetVolume, HAS_MUSIC, setMusicVolume, toggleMusic, useMusic } from '../../lib/music.ts';
 import { useUnsentCount } from '../../lib/outbox.ts';
 import { receive, send, useApp, useSettings, useSpace } from '../../lib/store.ts';
 import { ask, setUi, toast } from '../../lib/ui.ts';
@@ -279,7 +280,37 @@ function Look() {
           <span className="block text-muted">Short mechanical sounds when you dump, sort and promote. Android phones buzz as well.</span>
         </span>
       </label>
+      {HAS_MUSIC && <BackgroundMusic />}
     </Section>
+  );
+}
+
+function BackgroundMusic() {
+  const { on, volume } = useMusic();
+  const [hasVolume] = useState(canSetVolume);
+  return (
+    <>
+      <label data-music className="mt-5 flex w-fit items-start gap-3">
+        <input type="checkbox" className="mt-0.5" checked={on} onChange={toggleMusic} />
+        <span>
+          Background music
+          <span className="block text-muted">Only on this device. It pauses while you are in another tab.</span>
+        </span>
+      </label>
+      {hasVolume && (
+        <label className="mt-4 flex w-fit flex-wrap items-center gap-x-4 font-semibold">
+          Music volume
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(volume * 100)}
+            className="h-11 w-52 accent-[var(--action)]"
+            onChange={(event) => setMusicVolume(Number(event.target.value) / 100)}
+          />
+        </label>
+      )}
+    </>
   );
 }
 
